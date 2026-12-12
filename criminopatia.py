@@ -44,6 +44,8 @@ json_decode = {
     "\\\\\\/": "/",
 }
 
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp"}
+
 
 def loggin(s, username, password):
     r = s.get("https://criminopatia.com/entrar/")
@@ -87,6 +89,25 @@ def set_metadata(
     audiofile.tag.track_num = track_num
     audiofile.tag.description = description
     audiofile.tag.save()
+
+
+def clean_leftover_images():
+    """Deletes leftover image files from episode folders (from older versions)."""
+    removed = 0
+    for folder in (EPISODES_PATH, CF_PATH):
+        for episode_dir in folder.iterdir():
+            if not episode_dir.is_dir():
+                continue
+            # Safety: only clean folders that already contain a downloaded MP3
+            if not any(episode_dir.glob("**/*.mp3")):
+                continue
+            for img in episode_dir.rglob("*"):
+                if img.is_file() and img.suffix.lower() in IMAGE_EXTENSIONS:
+                    img.unlink()
+                    removed += 1
+                    print(f"\n[!] Deleted leftover image: {img.name}")
+    if removed:
+        print(f"\n[*] Cleaned up {removed} leftover image file(s).")
 
 
 def download_episode_cf(s, link, link_container, path):
@@ -325,3 +346,5 @@ if __name__ == "__main__":
             s = loggin(s, username, password)
             scrape_episodes(s)
             scrape_club_de_fans(s)
+
+    clean_leftover_images()

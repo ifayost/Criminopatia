@@ -17,6 +17,11 @@ usage: criminopatia [-h] [--episodes] [--cf] [--archivo]
 
     Si no se añade ninguna flag, por defecto scrapea y descarga los episodios y el club de fans.
 
+Al finalizar cada ejecución se eliminan automáticamente los archivos de imagen sueltos
+(`.jpg`, `.jpeg`, `.png`, `.webp`, `.gif`, `.bmp`) que queden en las carpetas de los
+episodios ya descargados (por ejemplo, restos de versiones anteriores). La portada queda
+embebida en las etiquetas ID3 de cada MP3.
+
 ## Instalación con Docker (Recomendado)
 
 La forma más sencilla de usar esta herramienta es mediante Docker, ya que evita conflictos de dependencias y configuración.
