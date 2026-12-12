@@ -23,8 +23,47 @@ if not EPISODES_PATH.exists():
     EPISODES_PATH.mkdir()
 
 
+CHROME_VERSION_URL = "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json"
+CHROME_VERSION_CACHE = SAVE_PATH / ".chrome-version-cache"
+FALLBACK_CHROME_VERSION = "143.0.7499.40"
+CHROME_UA_TEMPLATE = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/{version} Safari/537.36"
+)
+
+
+def get_chrome_version():
+    """Returns the current stable Chrome version to keep the User-Agent fresh.
+
+    The site's firewall drops connections from outdated Chrome User-Agents, so
+    the version is fetched live from Google's Chrome for Testing endpoint. If
+    the fetch fails, the last successfully fetched version (cached on disk) is
+    used, falling back to a hardcoded one.
+    """
+    version = None
+    try:
+        r = requests.get(CHROME_VERSION_URL, timeout=10)
+        r.raise_for_status()
+        candidate = r.json()["channels"]["Stable"]["version"]
+        if re.fullmatch(r"\d+\.\d+\.\d+\.\d+", candidate):
+            version = candidate
+    except Exception:
+        pass
+    if version is None and CHROME_VERSION_CACHE.exists():
+        cached = CHROME_VERSION_CACHE.read_text().strip()
+        if re.fullmatch(r"\d+\.\d+\.\d+\.\d+", cached):
+            version = cached
+    if version is None:
+        return FALLBACK_CHROME_VERSION
+    try:
+        CHROME_VERSION_CACHE.write_text(version)
+    except OSError:
+        pass
+    return version
+
+
 headers = {
-    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.7499.40 Safari/537.36",
+    "user-agent": CHROME_UA_TEMPLATE.format(version=get_chrome_version()),
 }
 
 exfat_illegal_chars = {
